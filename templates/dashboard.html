@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row mb-5 animate-fade-in align-items-center bg-white rounded-4 p-4 shadow-sm border" style="border-color: var(--glass-border) !important;">
+    <div class="col-md-7">
+        <h2 class="fw-bold" style="color: var(--primary-color); font-size: 2.5rem;">Selamat Datang!</h2>
+        <p class="text-muted fs-5">Sistem cerdas untuk membantu Anda menyusun jadwal perkuliahan optimal, bebas bentrok, dan tertata rapi.</p>
+        <button class="btn btn-primary-custom mt-3" onclick="document.getElementById('stats-section').scrollIntoView({behavior: 'smooth'})">Lihat Ringkasan</button>
+    </div>
+    <div class="col-md-5 d-flex justify-content-center">
+        <!-- Lottie Animation -->
+        <dotlottie-wc src="https://lottie.host/2e6ae22c-8ee8-49fc-a9e7-9327db3dce54/6zAQwgAHYG.lottie" style="width: 300px; height: 300px" autoplay loop></dotlottie-wc>
+    </div>
+</div>
+
+<div class="row mb-4 animate-fade-in delay-100" id="stats-section">
+    <div class="col-md-3">
+        <div class="glass-card p-4 text-center stat-card">
+            <div class="stat-icon icon-blue"><i class="fas fa-chalkboard-teacher"></i></div>
+            <h3 class="fw-bold">{{ stats.lecturers }}</h3>
+            <p class="mb-0 text-muted">Total Dosen</p>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="glass-card p-4 text-center stat-card delay-100">
+            <div class="stat-icon icon-green"><i class="fas fa-book"></i></div>
+            <h3 class="fw-bold">{{ stats.courses }}</h3>
+            <p class="mb-0 text-muted">Total Mata Kuliah</p>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="glass-card p-4 text-center stat-card delay-200">
+            <div class="stat-icon icon-purple"><i class="fas fa-door-open"></i></div>
+            <h3 class="fw-bold">{{ stats.rooms }}</h3>
+            <p class="mb-0 text-muted">Total Ruangan</p>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="glass-card p-4 text-center stat-card delay-300">
+            <div class="stat-icon icon-orange"><i class="fas fa-clock"></i></div>
+            <h3 class="fw-bold">{{ stats.timeslots }}</h3>
+            <p class="mb-0 text-muted">Total Slot Waktu</p>
+        </div>
+    </div>
+</div>
+
+<div class="row animate-fade-in delay-200">
+    <div class="col-md-4">
+        <div class="glass-card p-4 h-100">
+            <h5 class="fw-bold"><i class="fas fa-mountain text-primary"></i> Hill Climbing</h5>
+            <p class="text-muted small">Mencari solusi jadwal terbaik dengan mengevaluasi tetangga secara iteratif. Mengatasi local optimum dengan Random Restart.</p>
+            <a href="{{ url_for('main.hill_climbing') }}" class="btn btn-outline-primary btn-sm mt-2">Buka Simulator</a>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="glass-card p-4 h-100">
+            <h5 class="fw-bold"><i class="fas fa-fire text-danger"></i> Simulated Annealing</h5>
+            <p class="text-muted small">Menggunakan konsep pendinginan metalurgi dengan menerima solusi buruk di awal untuk keluar dari local optimum.</p>
+            <a href="{{ url_for('main.simulated_annealing') }}" class="btn btn-outline-danger btn-sm mt-2">Buka Simulator</a>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="glass-card p-4 h-100">
+            <h5 class="fw-bold"><i class="fas fa-dna text-success"></i> Genetic Algorithm</h5>
+            <p class="text-muted small">Evolusi jadwal terbaik melalui seleksi populasi, crossover, dan mutasi meniru proses biologis.</p>
+            <a href="{{ url_for('main.genetic_algorithm') }}" class="btn btn-outline-success btn-sm mt-2">Buka Simulator</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

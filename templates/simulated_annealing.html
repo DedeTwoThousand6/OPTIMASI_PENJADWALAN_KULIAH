@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row mb-4 animate-fade-in">
+    <div class="col-12">
+        <h2 class="fw-bold">Simulated Annealing Simulator</h2>
+    </div>
+</div>
+
+<div class="row animate-fade-in delay-100">
+    <div class="col-md-4">
+        <div class="glass-card p-4">
+            <h5 class="mb-3">Pengaturan Parameter</h5>
+            <form id="saForm">
+                <div class="mb-2">
+                    <label class="form-label">Initial Temperature (T0)</label>
+                    <input type="number" class="form-control" id="t0" value="100" step="1">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">Cooling Rate</label>
+                    <input type="number" class="form-control" id="cooling" value="0.95" step="0.01">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">Minimum Temperature</label>
+                    <input type="number" class="form-control" id="mintemp" value="0.1" step="0.1">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Max Iteration</label>
+                    <input type="number" class="form-control" id="maxiter" value="1000">
+                </div>
+                <button type="submit" class="btn btn-primary-custom w-100"><i class="fas fa-play"></i> Mulai Optimasi</button>
+            </form>
+            
+            <div id="resultsPanel" class="mt-4 d-none">
+                <hr>
+                <h6>Hasil:</h6>
+                <p>Fitness Terbaik: <strong id="resFitness" class="text-success"></strong> / 100</p>
+                <p>Total Konflik: <strong id="resConflicts" class="text-danger"></strong></p>
+                <button class="btn btn-sm btn-outline-danger" onclick="exportToPDF('scheduleTableContainer', 'SA_Schedule.pdf')"><i class="fas fa-file-pdf"></i> PDF</button>
+                <button class="btn btn-sm btn-outline-success" onclick="exportToExcel('scheduleTable', 'SA_Schedule.xlsx')"><i class="fas fa-file-excel"></i> Excel</button>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="glass-card p-4 mb-4">
+            <canvas id="saChart1"></canvas>
+        </div>
+        <div class="glass-card p-4 mb-4">
+            <canvas id="saChart2"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4 d-none animate-fade-in delay-200" id="scheduleTableContainer">
+    <div class="col-12">
+        <div class="glass-card p-4">
+            <h5 class="mb-3">Jadwal Hasil Optimasi</h5>
+            <table class="table table-bordered table-striped" id="scheduleTable">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Hari</th>
+                        <th>Waktu</th>
+                        <th>Mata Kuliah</th>
+                        <th>Dosen</th>
+                        <th>Ruangan</th>
+                    </tr>
+                </thead>
+                <tbody id="scheduleBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let chartInst1 = null;
+    let chartInst2 = null;
+
+    document.getElementById('saForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        showLoading();
+        
+        const params = {
+            algorithm: 'SA',
+            t0: document.getElementById('t0').value,
+            cooling_rate: document.getElementById('cooling').value,
+            min_temp: document.getElementById('mintemp').value,
+            max_iter: document.getElementById('maxiter').value
+        };
+        
+        try {
+            const res = await fetch('/api/run', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(params)
+            });
+            const data = await res.json();
+            
+            if(data.error) throw new Error(data.error);
+            
+            // Render Charts
+            const labels = data.history.map(h => h.iteration);
+            const fitness = data.history.map(h => h.fitness);
+            const temp = data.history.map(h => h.temperature);
+            const prob = data.history.map(h => h.probability);
+            
+            if(chartInst1) chartInst1.destroy();
+            const ctx1 = document.getElementById('saChart1').getContext('2d');
+            chartInst1 = createFitnessChart(ctx1, labels, fitness, 'SA Convergence Curve');
+            
+            if(chartInst2) chartInst2.destroy();
+            const ctx2 = document.getElementById('saChart2').getContext('2d');
+            chartInst2 = createSACoolingChart(ctx2, labels, temp, prob);
+            
+            // Show Results
+            document.getElementById('resultsPanel').classList.remove('d-none');
+            document.getElementById('resFitness').innerText = data.best_fitness;
+            document.getElementById('resConflicts').innerText = data.conflicts;
+            
+            // Fetch Schedule
+            loadSchedule();
+            showToast('Success', 'Optimasi selesai dijalankan!');
+            
+        } catch(err) {
+            showToast('Error', err.message, true);
+        } finally {
+            hideLoading();
+        }
+    });
+    
+    async function loadSchedule() {
+        const res = await fetch(`/api/schedule/SA`);
+        const data = await res.json();
+        
+        const tbody = document.getElementById('scheduleBody');
+        tbody.innerHTML = '';
+        data.forEach(s => {
+            tbody.innerHTML += `
+                <tr>
+                    <td>${s.day}</td>
+                    <td>${s.time}</td>
+                    <td>${s.course}</td>
+                    <td>${s.lecturer}</td>
+                    <td>${s.room}</td>
+                </tr>
+            `;
+        });
+        document.getElementById('scheduleTableContainer').classList.remove('d-none');
+    }
+</script>
+{% endblock %}

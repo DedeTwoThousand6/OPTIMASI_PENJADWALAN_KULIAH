@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row mb-4 animate-fade-in">
+    <div class="col-12">
+        <h2 class="fw-bold">Genetic Algorithm Simulator</h2>
+    </div>
+</div>
+
+<div class="row animate-fade-in delay-100">
+    <div class="col-md-4">
+        <div class="glass-card p-4">
+            <h5 class="mb-3">Pengaturan Parameter</h5>
+            <form id="gaForm">
+                <div class="mb-2">
+                    <label class="form-label">Population Size</label>
+                    <input type="number" class="form-control" id="popsize" value="50" step="10">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">Crossover Rate</label>
+                    <input type="number" class="form-control" id="crossover" value="0.8" step="0.1">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">Mutation Rate</label>
+                    <input type="number" class="form-control" id="mutation" value="0.1" step="0.05">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Number of Generations</label>
+                    <input type="number" class="form-control" id="maxgen" value="100">
+                </div>
+                <button type="submit" class="btn btn-primary-custom w-100"><i class="fas fa-play"></i> Mulai Optimasi</button>
+            </form>
+            
+            <div id="resultsPanel" class="mt-4 d-none">
+                <hr>
+                <h6>Hasil:</h6>
+                <p>Fitness Terbaik: <strong id="resFitness" class="text-success"></strong> / 100</p>
+                <p>Total Konflik: <strong id="resConflicts" class="text-danger"></strong></p>
+                <button class="btn btn-sm btn-outline-danger" onclick="exportToPDF('scheduleTableContainer', 'GA_Schedule.pdf')"><i class="fas fa-file-pdf"></i> PDF</button>
+                <button class="btn btn-sm btn-outline-success" onclick="exportToExcel('scheduleTable', 'GA_Schedule.xlsx')"><i class="fas fa-file-excel"></i> Excel</button>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="glass-card p-4 mb-4">
+            <canvas id="gaChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4 d-none animate-fade-in delay-200" id="scheduleTableContainer">
+    <div class="col-12">
+        <div class="glass-card p-4">
+            <h5 class="mb-3">Jadwal Hasil Optimasi</h5>
+            <table class="table table-bordered table-striped" id="scheduleTable">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Hari</th>
+                        <th>Waktu</th>
+                        <th>Mata Kuliah</th>
+                        <th>Dosen</th>
+                        <th>Ruangan</th>
+                    </tr>
+                </thead>
+                <tbody id="scheduleBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let chartInst = null;
+
+    document.getElementById('gaForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        showLoading();
+        
+        const params = {
+            algorithm: 'GA',
+            pop_size: document.getElementById('popsize').value,
+            crossover_rate: document.getElementById('crossover').value,
+            mutation_rate: document.getElementById('mutation').value,
+            max_gen: document.getElementById('maxgen').value
+        };
+        
+        try {
+            const res = await fetch('/api/run', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(params)
+            });
+            const data = await res.json();
+            
+            if(data.error) throw new Error(data.error);
+            
+            // Render Charts
+            const labels = data.history.map(h => h.generation);
+            const best_fit = data.history.map(h => h.best_fitness);
+            const avg_fit = data.history.map(h => h.avg_fitness);
+            
+            if(chartInst) chartInst.destroy();
+            const ctx = document.getElementById('gaChart').getContext('2d');
+            
+            chartInst = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Best Fitness',
+                            data: best_fit,
+                            borderColor: '#2ecc71',
+                            tension: 0.3
+                        },
+                        {
+                            label: 'Average Fitness',
+                            data: avg_fit,
+                            borderColor: '#f1c40f',
+                            tension: 0.3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: { display: true, text: 'Population Evolution' }
+                    }
+                }
+            });
+            
+            // Show Results
+            document.getElementById('resultsPanel').classList.remove('d-none');
+            document.getElementById('resFitness').innerText = data.best_fitness;
+            document.getElementById('resConflicts').innerText = data.conflicts;
+            
+            // Fetch Schedule
+            loadSchedule();
+            showToast('Success', 'Optimasi selesai dijalankan!');
+            
+        } catch(err) {
+            showToast('Error', err.message, true);
+        } finally {
+            hideLoading();
+        }
+    });
+    
+    async function loadSchedule() {
+        const res = await fetch(`/api/schedule/GA`);
+        const data = await res.json();
+        
+        const tbody = document.getElementById('scheduleBody');
+        tbody.innerHTML = '';
+        data.forEach(s => {
+            tbody.innerHTML += `
+                <tr>
+                    <td>${s.day}</td>
+                    <td>${s.time}</td>
+                    <td>${s.course}</td>
+                    <td>${s.lecturer}</td>
+                    <td>${s.room}</td>
+                </tr>
+            `;
+        });
+        document.getElementById('scheduleTableContainer').classList.remove('d-none');
+    }
+</script>
+{% endblock %}

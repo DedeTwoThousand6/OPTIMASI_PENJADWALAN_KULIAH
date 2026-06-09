@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row mb-4 animate-fade-in">
+    <div class="col-12">
+        <h2 class="fw-bold">Algorithm Comparison</h2>
+        <p class="text-muted">Bandingkan performa setiap algoritma dalam mencari solusi optimal.</p>
+        <button id="runCompareBtn" class="btn btn-primary-custom"><i class="fas fa-play"></i> Jalankan Perbandingan</button>
+    </div>
+</div>
+
+<div class="row d-none animate-fade-in delay-100" id="compareResults">
+    <div class="col-md-12 mb-4">
+        <div class="glass-card p-4">
+            <canvas id="compareChart"></canvas>
+        </div>
+    </div>
+    <div class="col-md-12">
+        <div class="glass-card p-4">
+            <table class="table table-bordered table-hover text-center">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Algoritma</th>
+                        <th>Best Fitness</th>
+                        <th>Jumlah Konflik</th>
+                        <th>Execution Time (ms)</th>
+                        <th>Jumlah Iterasi/Gen</th>
+                    </tr>
+                </thead>
+                <tbody id="compareTableBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let compChart = null;
+
+    document.getElementById('runCompareBtn').addEventListener('click', async function() {
+        showLoading();
+        document.getElementById('compareResults').classList.add('d-none');
+        
+        const algos = [
+            { id: 'SHC', name: 'Simple HC' },
+            { id: 'SA', name: 'Simulated Annealing', params: {max_iter: 1000} },
+            { id: 'GA', name: 'Genetic Algorithm', params: {max_gen: 100} }
+        ];
+        
+        let results = [];
+        let chartLabels = [];
+        let chartData = [];
+        
+        try {
+            for(let algo of algos) {
+                let start = performance.now();
+                let payload = { algorithm: algo.id, ...(algo.params || {}) };
+                
+                let res = await fetch('/api/run', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload)
+                });
+                let data = await res.json();
+                let end = performance.now();
+                
+                results.push({
+                    name: algo.name,
+                    fitness: data.best_fitness,
+                    conflicts: data.conflicts,
+                    time: (end - start).toFixed(2),
+                    iters: data.history.length
+                });
+                
+                chartLabels.push(algo.name);
+                chartData.push(data.best_fitness);
+            }
+            
+            // Render Table
+            let tbody = document.getElementById('compareTableBody');
+            tbody.innerHTML = '';
+            results.forEach(r => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${r.name}</strong></td>
+                        <td class="${r.fitness === 100 ? 'text-success' : ''}">${r.fitness}</td>
+                        <td>${r.conflicts}</td>
+                        <td>${r.time}</td>
+                        <td>${r.iters}</td>
+                    </tr>
+                `;
+            });
+            
+            // Render Chart
+            if(compChart) compChart.destroy();
+            const ctx = document.getElementById('compareChart').getContext('2d');
+            compChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: chartLabels,
+                    datasets: [{
+                        label: 'Best Fitness Score',
+                        data: chartData,
+                        backgroundColor: ['#4361ee', '#f72585', '#2ecc71']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: { y: { suggestedMax: 100 } }
+                }
+            });
+            
+            document.getElementById('compareResults').classList.remove('d-none');
+            showToast('Success', 'Perbandingan selesai!');
+            
+        } catch(e) {
+            showToast('Error', e.message, true);
+        } finally {
+            hideLoading();
+        }
+    });
+</script>
+{% endblock %}

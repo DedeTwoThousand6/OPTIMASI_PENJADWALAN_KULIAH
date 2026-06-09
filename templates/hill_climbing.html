@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row mb-4 animate-fade-in">
+    <div class="col-12">
+        <h2 class="fw-bold">Hill Climbing Simulator</h2>
+    </div>
+</div>
+
+<div class="row animate-fade-in delay-100">
+    <div class="col-md-4">
+        <div class="glass-card p-4">
+            <h5 class="mb-3">Pengaturan Parameter</h5>
+            <form id="hcForm">
+                <div class="mb-3">
+                    <label class="form-label">Varian Algoritma</label>
+                    <select class="form-select" id="algoVariant">
+                        <option value="SHC">Simple Hill Climbing</option>
+                        <option value="SAHC">Steepest Ascent Hill Climbing</option>
+                        <option value="StHC">Stochastic Hill Climbing</option>
+                        <option value="RRHC">Random Restart Hill Climbing</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary-custom w-100"><i class="fas fa-play"></i> Mulai Optimasi</button>
+            </form>
+            
+            <div id="resultsPanel" class="mt-4 d-none">
+                <hr>
+                <h6>Hasil:</h6>
+                <p>Fitness Terbaik: <strong id="resFitness" class="text-success"></strong> / 100</p>
+                <p>Total Konflik: <strong id="resConflicts" class="text-danger"></strong></p>
+                <button class="btn btn-sm btn-outline-danger" onclick="exportToPDF('scheduleTableContainer', 'HC_Schedule.pdf')"><i class="fas fa-file-pdf"></i> PDF</button>
+                <button class="btn btn-sm btn-outline-success" onclick="exportToExcel('scheduleTable', 'HC_Schedule.xlsx')"><i class="fas fa-file-excel"></i> Excel</button>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="glass-card p-4 mb-4">
+            <canvas id="hcChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4 d-none animate-fade-in delay-200" id="scheduleTableContainer">
+    <div class="col-12">
+        <div class="glass-card p-4">
+            <h5 class="mb-3">Jadwal Hasil Optimasi</h5>
+            <table class="table table-bordered table-striped" id="scheduleTable">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Hari</th>
+                        <th>Waktu</th>
+                        <th>Mata Kuliah</th>
+                        <th>Dosen</th>
+                        <th>Ruangan</th>
+                    </tr>
+                </thead>
+                <tbody id="scheduleBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let chartInstance = null;
+
+    document.getElementById('hcForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        showLoading();
+        
+        const variant = document.getElementById('algoVariant').value;
+        
+        try {
+            const res = await fetch('/api/run', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ algorithm: variant })
+            });
+            const data = await res.json();
+            
+            if(data.error) throw new Error(data.error);
+            
+            // Render Chart
+            const labels = data.history.map(h => h.iteration);
+            const fitness = data.history.map(h => h.fitness);
+            
+            if(chartInstance) chartInstance.destroy();
+            const ctx = document.getElementById('hcChart').getContext('2d');
+            chartInstance = createFitnessChart(ctx, labels, fitness, `${variant} Fitness Curve`);
+            
+            // Show Results
+            document.getElementById('resultsPanel').classList.remove('d-none');
+            document.getElementById('resFitness').innerText = data.best_fitness;
+            document.getElementById('resConflicts').innerText = data.conflicts;
+            
+            // Fetch Schedule
+            loadSchedule(variant);
+            showToast('Success', 'Optimasi selesai dijalankan!');
+            
+        } catch(err) {
+            showToast('Error', err.message, true);
+        } finally {
+            hideLoading();
+        }
+    });
+    
+    async function loadSchedule(variant) {
+        const res = await fetch(`/api/schedule/${variant}`);
+        const data = await res.json();
+        
+        const tbody = document.getElementById('scheduleBody');
+        tbody.innerHTML = '';
+        data.forEach(s => {
+            tbody.innerHTML += `
+                <tr>
+                    <td>${s.day}</td>
+                    <td>${s.time}</td>
+                    <td>${s.course}</td>
+                    <td>${s.lecturer}</td>
+                    <td>${s.room}</td>
+                </tr>
+            `;
+        });
+        document.getElementById('scheduleTableContainer').classList.remove('d-none');
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="glass-card p-5 text-center">
+            <h2 class="fw-bold mb-4">Tentang SIMKUL-OPTIMIZER</h2>
+            <p class="lead">Sistem Optimasi Penjadwalan Mata Kuliah Menggunakan Hill Climbing, Simulated Annealing, dan Genetic Algorithm.</p>
+            <hr class="my-4">
+            <p>Dibuat untuk memenuhi tugas mata kuliah Kecerdasan Buatan topik "Pencarian Lokal dan Optimasi".</p>
+            <div class="text-start mt-4">
+                <h5>Fitur Utama:</h5>
+                <ul>
+                    <li>Optimasi jadwal menggunakan algoritma heuristik dan meta-heuristik modern.</li>
+                    <li>Sistem penalti otomatis untuk berbagai tipe konflik (Ruangan, Dosen, Jam Kosong).</li>
+                    <li>Visualisasi konvergensi dan kurva fitness.</li>
+                    <li>Export jadwal ke PDF dan Excel.</li>
+                    <li>Sistem perbandingan algoritma terintegrasi.</li>
+                </ul>
+            </div>
+            <p class="mt-4 text-muted small">&copy; 2026 AI Engineering Course. Built with Flask, Bootstrap 5, and Chart.js.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
